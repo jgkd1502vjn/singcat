@@ -85,12 +85,14 @@ const Snd={c:null,t(f,d=.12,at=0,type='triangle',g=.16){try{const c=this.c=this.
  stop(){this.t(880,.09);this.t(660,.16,.09)},win(){[523,659,784,1047].forEach((f,i)=>this.t(f,.28,i*.1))},lose(){[392,330,262].forEach((f,i)=>this.t(f,.34,i*.18,'sawtooth',.07))},tick(){this.t(1200,.03,0,'square',.05)}};
 // ---- YouTube ----
 let ytApi;function loadYT(){return ytApi=ytApi||new Promise((ok,no)=>{if(window.YT?.Player)return ok();window.onYouTubeIframeAPIReady=ok;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytApi=null;no(Error('連不上 YouTube'))};document.head.append(s)})}
+// 比歌詞時間提早多少停（每台裝置可調，藍牙喇叭或電視聲音慢就調大）
+const lead0=()=>DB.set.lead??.25;
 class Tube{constructor(el){this.el=el;this.err=null}
  async init(id){if(this.p)return;await loadYT();await new Promise(ok=>{this.p=new YT.Player(this.el,{videoId:id,width:'100%',height:'100%',playerVars:{controls:0,disablekb:1,rel:0,playsinline:1,iv_load_policy:3,cc_load_policy:0,fs:0,origin:location.origin},events:{onReady:ok,onError:e=>{this.err=e.data;this.onerr?.(e.data)},onStateChange:e=>{this.state=e.data}}})})}
  async load(id,at=0){this.err=null;await this.init(id);this.id=id;this.p.setVolume(DB.set.vol);this.p.loadVideoById({videoId:id,startSeconds:at})}
  time(){return this.p?.getCurrentTime?.()||0}pause(){this.p?.pauseVideo?.()}
  // 從 a 播到 b；回傳 'ok' | 'err' | 'cancel'
- play(id,a,b,tick){const tok=this.tok={};return new Promise(async res=>{let started=false,hint=0,T=Date.now(),last=Date.now();try{if(this.id!==id||this.err)await this.load(id,a);else{this.p.setVolume(DB.set.vol);this.p.seekTo(a,true);this.p.playVideo()}}catch(e){return res('err')}
+ play(id,a,b,tick,fade=true){const tok=this.tok={};return new Promise(async res=>{let started=false,hint=0,T=Date.now(),last=Date.now();try{if(this.id!==id||this.err)await this.load(id,a);else{this.p.setVolume(DB.set.vol);this.p.seekTo(a,true);this.p.playVideo()}}catch(e){return res('err')}
   const loop=()=>{if(this.tok!==tok)return res('cancel');if(this.err)return res('err');const t=this.time();if(!started){if(this.state===1&&t>=a-1.5&&t<b+1)started=true;else{const w=Date.now()-T;if(w>3500&&!hint){hint=1;this.onwait?.()}if(w>25000)return res('err')}}
-   if(started){if(this.state===1)last=Date.now();else if(Date.now()-last>20000)return res('err');tick?.(t);if(t>=b){this.pause();return res('ok')}}setTimeout(loop,16)};loop()})}
+   if(started){if(this.state===1)last=Date.now();else if(Date.now()-last>20000)return res('err');tick?.(t);if(fade&&t>b-.15)this.p.setVolume(DB.set.vol*Math.max(0,(b-t)/.15));if(t>=b){this.pause();return res('ok')}}setTimeout(loop,16)};loop()})}
  cancel(){this.tok=null;this.pause()}}
