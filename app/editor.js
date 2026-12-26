@@ -7,7 +7,7 @@ const Ed={cur:null,tube:null,
   $('#ld').onchange=e=>{DB.set.lead=+e.target.value;save()};
   $('#cm').onclick=()=>this.cats();
   $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}));a.download='歌單備份.json';a.click()};
-  $('#imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.songs))throw 0;const have=new Map(DB.songs.map(s=>[s.id,s]));let n=0;d.songs.forEach(s=>{if(s&&s.id&&!have.has(s.id)){DB.songs.push(s);n++}});await save();toast(`匯入 ${n} 首新歌`);this.draw()}catch(_){toast('這個檔案不是歌單備份')}};
+  $('#imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.songs))throw 0;const have=new Map(DB.songs.map(s=>[s.id,s]));let n=0;d.songs.forEach(s=>{const h=s&&have.get(s.id);if(s&&s.id&&!h){DB.songs.push(s);n++}else if(h&&!h.lines?.length&&!h.lrclib&&s.lines?.length){Object.assign(h,s);n++}});await save();toast(`匯入 ${n} 首歌`);this.draw()}catch(_){toast('這個檔案不是歌單備份')}};
   this.list();$('#sl [aria-current=true]')?.scrollIntoView({block:'nearest'});this.form()},
  list(){$('#sl').innerHTML=DB.songs.map(s=>`<li><button data-id="${esc(s.id)}" aria-current="${s===this.cur}"><span>${esc(s.title||'未命名')}<small>${esc(s.artist)}</small></span><span class="tag ${ready(s)?'':'warn'}">${ready(s)?LANG[s.lang]:!s.yt?'缺影片':!s.lines?.length?'缺歌詞':'沒對時'}</span></button></li>`).join('');$$('#sl button').forEach(b=>b.onclick=()=>{this.cur=DB.songs.find(s=>s.id===b.dataset.id);this.leave();const y=$('#sl').scrollTop;this.list();$('#sl').scrollTop=y;this.form()})},
  form(){const s=this.cur,f=$('#form');if(!s){f.innerHTML='<p>按「新增歌曲」加入第一首歌。</p>';return}
