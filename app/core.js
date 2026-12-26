@@ -46,6 +46,7 @@ function buildLines(song,rec){
  for(const [x,y] of song.fix||[])L.forEach(l=>l.s=l.s.split(x).join(y)); // 歌詞錯字修正
  L=L.filter((x,i)=>!(x.s&&i<8&&META.test(x.s)));
  if(song.times?.length===L.length)L.forEach((x,i)=>x.t=song.times[i]); // 人工對過的時間，行數對得上才用
+ for(const i of song.drop||[])if(L[i])L[i].s=''; // 影片裡沒有唱的句子
  return L;
 }
 const lrc={get:async id=>{const r=await fetch('https://lrclib.net/api/get/'+id);if(!r.ok)throw Error('歌詞庫沒有回應');return r.json()},
