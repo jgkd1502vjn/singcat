@@ -69,7 +69,7 @@ const nchar=s=>[...Judge.clean(s.split('|')[0])].length;
 const timed=s=>(s.lines||[]).filter(l=>l.t!=null&&l.s);
 const ready=s=>!!s.yt&&(s.lines?.length?questions(s).length>0:!!s.lrclib);
 // ---- 分類 ----  滿 3 首才會出現；歌越多分類越多
-const RULES=[['歌名有動物',/[龍虎鳥狗貓魚馬牛羊蝶狼鴨鹿蛇兔豬燕鴿鷹蟬雁鰍]/],['歌名有花草樹木',/[樹花草木葉果棉蓮菊梅櫻茶蘭林]|百合/],['歌名有天氣',/[雨雪風雲虹霧晴雷霜颱]|太陽|陽光|閃電/],['歌名有季節',/[春夏秋冬]/],['歌名有數字',/[一二兩三四五六七八九十千萬\d]|百(?!合)/],['歌名有「你」',/[你妳您]/],['歌名有時間',/[年夜晚晨昨秒]|今[天日年生]|明[天日年]|時[分間光候刻]|[一二三四五六七八九十]月|月份|分鐘|生日|日子/],['歌名有地方',/[城路道街站橋家鄉港店樓巷村國灣]|挪威/],['歌名有愛',/[愛情戀心]/],['歌名有顏色',/[紅黃藍綠白黑紫金銀彩]/]];
+const RULES=[['歌名有動物',/[龍虎鳥狗貓魚馬牛羊蝶狼鴨鹿蛇兔豬燕鴿鷹蟬雁鰍]/],['歌名有花草樹木',/[樹花草木葉果棉蓮菊梅櫻茶蘭林]|百合/],['歌名有天氣',/[雨雪風雲虹霧晴雷霜颱]|太陽|陽光|閃電/],['歌名有季節',/[春夏秋冬]/],['歌名有數字',/[一二兩三四五六七八九十千萬\d]|百(?!合)/],['歌名有「你」',/[你妳您]/],['歌名有時間',/[年夜晚晨昨秒]|今[天日年生]|明[天日年]|時[分間光候刻]|[一二三四五六七八九十]月|月份|分鐘|生日|日子/],['歌名有地方',/[城路道街站橋家鄉港店樓巷村國灣]|挪威|可可托海/],['歌名有愛',/[愛情戀心]/],['歌名有顏色',/[紅黃藍綠白黑紫金銀彩]/]];
 const LONG='歌名七個字以上',OLDCAT=['歌名有天空','歌名有山水','歌名有人','歌名三個字以內','四個字的歌名','歌名特別長'];
 function categories(all){const P=DB.songs.filter(ready),m=new Map(),gone=new Set(DB.set.gone||[]),over=DB.set.over||{},put=(n,s)=>{if(!m.has(n))m.set(n,new Set());m.get(n).add(s)},add=(n,s)=>{if(!gone.has(n)&&!over[n]?.del?.includes(s.id))put(n,s)};
  for(const s of P){(s.tags||[]).forEach(t=>put(t,s));if(s.artist)add(s.artist,s);if(s.kind)add({m:'男歌手',f:'女歌手',g:'樂團與合唱'}[s.kind],s);if(s.year>1900)add(Math.floor(s.year/10)*10+' 年代',s);if(s.lang!=='zh')add(LANG[s.lang]+'歌',s);for(const[n,r]of RULES)if(r.test(s.title))add(n,s);for(const n in Store.themes)if(Store.themes[n].includes(s.id))add(n,s);const L=(s.title.match(/[\p{L}\p{N}]/gu)||[]).length;if(L)add(L>=7?LONG:`歌名${'一兩三四五六'[L-1]}個字`,s)}
