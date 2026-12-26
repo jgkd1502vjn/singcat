@@ -23,7 +23,7 @@ const Store={
   try{const r=await fetch('data/pack.json',{cache:'no-cache'});if(r.ok){const p=await r.json();DB.seen=DB.seen||{};let n=0;for(const s of p.songs){const v=s.rev||1,i=DB.songs.findIndex(x=>x.id===s.id||(x.title===s.title&&x.artist===s.artist));if((DB.seen[s.id]||0)>=v)continue;DB.seen[s.id]=v;n++;if(i<0)DB.songs.push(s);else if(v>1)DB.songs[i]=s}this.added=n;
    for(const s of DB.songs){const y=p.years?.[s.id];if(y&&!s.year){s.year=Math.abs(y);if(y<0)s.about=true}}
    const old=DB.songs.filter(s=>s.tags?.includes('90 年代'));if(!DB.seen.t90&&p.years){DB.seen.t90=1;if(old.every(s=>['shuishou','xingxing'].includes(s.id)))old.forEach(s=>s.tags=s.tags.filter(t=>t!=='90 年代'))}}}catch(e){}
-  if((d.set?.v||0)<3&&[undefined,.8,.85].includes(d.set?.pass))DB.set.pass=.8;DB.set=Object.assign({pass:.8,vol:80},DB.set,{v:3});DB.songs.forEach(s=>{if(!s.kind)s.kind=KIND[s.artist]||'';if(!s.tags)s.tags=FOLK.has(s.id)?['民歌時代']:s.artist==='鄭智化'?['90 年代']:[];if(!s.cap)s.cap=s.cover===false?'none':ONE.has(s.yt)?'one':'many'})},
+  if((d.set?.v||0)<3&&[undefined,.8,.85].includes(d.set?.pass))DB.set.pass=.8;DB.set=Object.assign({pass:.8,vol:80},DB.set,{v:3});for(const k of ['off','gone'])if(DB.set[k])DB.set[k]=DB.set[k].filter(n=>!OLDCAT.includes(n));if(DB.set.over)OLDCAT.forEach(n=>delete DB.set.over[n]);DB.songs.forEach(s=>{if(!s.kind)s.kind=KIND[s.artist]||'';if(!s.tags)s.tags=FOLK.has(s.id)?['民歌時代']:s.artist==='鄭智化'?['90 年代']:[];if(!s.cap)s.cap=s.cover===false?'none':ONE.has(s.yt)?'one':'many'})},
  async save(){if(!this.local){try{const have=new Set(DB.songs.map(s=>s.id));localStorage.setItem('songs',JSON.stringify({...DB,gone:(this.site||[]).filter(i=>!have.has(i))}));return}catch(e){throw Error('存檔失敗')}}const r=await fetch('/api/songs',{method:'POST',headers:{'Content-Type':'application/json','X-Game':'1'},body:JSON.stringify(DB)});if(!r.ok)throw Error('存檔失敗')}
 };
 async function save(){try{await Store.save();return true}catch(e){toast('存檔失敗，請確認黑色視窗還開著');return false}}
@@ -45,17 +45,23 @@ function buildLines(song,rec){
 }
 const lrc={get:async id=>{const r=await fetch('https://lrclib.net/api/get/'+id);if(!r.ok)throw Error('歌詞庫沒有回應');return r.json()},
  search:async q=>{const r=await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(q));if(!r.ok)throw Error('歌詞庫忙線中，等幾秒再試');return r.json()}};
-async function fetchMissing(cb){let n=0,bad=0;const need=DB.songs.filter(s=>!s.lines?.length&&s.lrclib);for(const s of need){cb?.(s,n,need.length);let ok=false;for(let k=0;k<3&&!ok;k++){try{s.lines=buildLines(s,await lrc.get(s.lrclib));ok=true}catch(e){await sleep(1500*(k+1))}}ok?n++:bad++;await sleep(350)}if(n)await save();return{n,bad}}
+// 歌詞選到才抓；同一首只抓一次
+const loading=new Map();
+function loadLyric(s){if(s.lines?.length)return Promise.resolve(true);if(!s.lrclib)return Promise.resolve(false);if(loading.has(s))return loading.get(s);
+ const p=(async()=>{for(let k=0;k<3;k++){if(k)await sleep(800*k);try{const L=buildLines(s,await lrc.get(s.lrclib));if(!s.lines?.length)s.lines=L;return true}catch(e){}}return false})().finally(()=>loading.delete(s));loading.set(s,p);return p}
+// 其他歌在背後慢慢補，不擋畫面
+async function fetchRest(){let n=0;for(const s of [...DB.songs]){if(s.lines?.length||!s.lrclib)continue;await sleep(700);if(await loadLyric(s)&&++n%8===0)save()}if(n)save()}
 // 畫面上不顯示標點和引號
 const disp=s=>s.split('|')[0].replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
 const phrases=s=>disp(s).split(' ').filter(Boolean);
 const nchar=s=>[...Judge.clean(s.split('|')[0])].length;
 const timed=s=>(s.lines||[]).filter(l=>l.t!=null&&l.s);
-const ready=s=>!!s.yt&&questions(s).length>0;
+const ready=s=>!!s.yt&&(s.lines?.length?questions(s).length>0:!!s.lrclib);
 // ---- 分類 ----  滿 3 首才會出現；歌越多分類越多
-const RULES=[['歌名有動物',/[龍虎鳥狗貓魚馬牛羊蝶狼鴨鹿蛇兔豬燕鴿鷹蟬雁]/],['歌名有花草樹木',/[樹花草木葉果棉蓮菊梅櫻茶蘭]/],['歌名有天空',/[星月雨雪風雲天日陽虹霧]/],['歌名有山水',/[山水海河江湖沙島浪溪港]/],['歌名有人',/[人誰手你我他她妳爸媽郎娘女男兒]/],['歌名有時間',/[年月日夜春夏秋冬晚晨昨今明時分秒]/],['歌名有地方',/[城路道街站橋家鄉港店樓巷村國]/],['歌名有愛',/[愛情戀心]/],['歌名有顏色',/[紅黃藍綠白黑紫金銀彩]/]];
+const RULES=[['歌名有動物',/[龍虎鳥狗貓魚馬牛羊蝶狼鴨鹿蛇兔豬燕鴿鷹蟬雁鰍]/],['歌名有花草樹木',/[樹花草木葉果棉蓮菊梅櫻茶蘭林]|百合/],['歌名有天氣',/[雨雪風雲虹霧晴雷霜颱]|太陽|陽光|閃電/],['歌名有時間',/[年夜春夏秋冬晚晨昨秒]|今[天日年生]|明[天日年]|時[分間光候刻]|[一二三四五六七八九十]月|月份|分鐘|生日|日子/],['歌名有地方',/[城路道街站橋家鄉港店樓巷村國灣]|挪威/],['歌名有愛',/[愛情戀心]/],['歌名有顏色',/[紅黃藍綠白黑紫金銀彩]/]];
+const LONG='歌名七個字以上',OLDCAT=['歌名有天空','歌名有山水','歌名有人','歌名三個字以內','四個字的歌名','歌名特別長'];
 function categories(all){const P=DB.songs.filter(ready),m=new Map(),gone=new Set(DB.set.gone||[]),over=DB.set.over||{},put=(n,s)=>{if(!m.has(n))m.set(n,new Set());m.get(n).add(s)},add=(n,s)=>{if(!gone.has(n)&&!over[n]?.del?.includes(s.id))put(n,s)};
- for(const s of P){(s.tags||[]).forEach(t=>put(t,s));if(s.artist)add(s.artist,s);if(s.kind)add({m:'男歌手',f:'女歌手',g:'樂團與合唱'}[s.kind],s);if(s.year>1900)add(Math.floor(s.year/10)*10+' 年代',s);if(s.lang!=='zh')add(LANG[s.lang]+'歌',s);for(const[n,r]of RULES)if(r.test(s.title))add(n,s);const L=[...s.title].length;add(L<=3?'歌名三個字以內':L===4?'四個字的歌名':'歌名特別長',s)}
+ for(const s of P){(s.tags||[]).forEach(t=>put(t,s));if(s.artist)add(s.artist,s);if(s.kind)add({m:'男歌手',f:'女歌手',g:'樂團與合唱'}[s.kind],s);if(s.year>1900)add(Math.floor(s.year/10)*10+' 年代',s);if(s.lang!=='zh')add(LANG[s.lang]+'歌',s);for(const[n,r]of RULES)if(r.test(s.title))add(n,s);const L=(s.title.match(/[\p{L}\p{N}]/gu)||[]).length;if(L)add(L>=7?LONG:`歌名${'一兩三四五六'[L-1]}個字`,s)}
  for(const n in over)if(!gone.has(n)){if(!m.has(n))m.set(n,new Set());P.forEach(s=>{if(over[n].add?.includes(s.id))m.get(n).add(s)})} // 手動加進自動分類的歌
  const off=new Set(DB.set.off||[]),mine=new Set(myCats());
  return [...m].map(([n,s])=>({n,s:[...s],mine:mine.has(n)})).filter(c=>(c.s.length>=3||(all&&over[c.n]))&&(all||!off.has(c.n)))}
