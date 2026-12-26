@@ -16,7 +16,7 @@ const Store={
   if(!d){ // 放在網站上：歌單從網站讀，個人設定和歌詞存在各自的瀏覽器
    const r=await fetch('data/songs.json',{cache:'no-cache'});if(!r.ok)throw Error('讀不到歌單');d=await r.json();
    let m=null;try{m=JSON.parse(localStorage.getItem('songs'))}catch(e){}
-   if(m){const mine=new Map(m.songs.map(s=>[s.id,s])),gone=new Set(m.gone||[]);d.songs=d.songs.filter(s=>!gone.has(s.id)).map(s=>mine.get(s.id)?.yt?mine.get(s.id):s).concat(m.songs.filter(s=>!d.songs.some(x=>x.id===s.id)));d.set=m.set;d.seen=m.seen}
+   if(m){const mine=new Map(m.songs.map(s=>[s.id,s])),gone=new Set(m.gone||[]);d.songs=d.songs.filter(s=>!gone.has(s.id)).map(s=>mine.get(s.id)?.yt?mine.get(s.id):s).concat(m.songs.filter(s=>!d.songs.some(x=>x.id===s.id)));d.set=m.set;d.seen=m.seen;d.scores=m.scores;d.player=m.player}
    this.site=d.songs.map(s=>s.id)}
   DB=Object.assign({songs:[],set:{}},d);
   // 歌單包：data/pack.json 裡的新歌自動加入；刪過的不會再出現，rev 變大才更新
@@ -43,7 +43,9 @@ function buildLines(song,rec){
 const lrc={get:async id=>{const r=await fetch('https://lrclib.net/api/get/'+id);if(!r.ok)throw Error('歌詞庫沒有回應');return r.json()},
  search:async q=>{const r=await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(q));if(!r.ok)throw Error('歌詞庫忙線中，等幾秒再試');return r.json()}};
 async function fetchMissing(cb){let n=0,bad=0;const need=DB.songs.filter(s=>!s.lines?.length&&s.lrclib);for(const s of need){cb?.(s,n,need.length);let ok=false;for(let k=0;k<3&&!ok;k++){try{s.lines=buildLines(s,await lrc.get(s.lrclib));ok=true}catch(e){await sleep(1500*(k+1))}}ok?n++:bad++;await sleep(350)}if(n)await save();return{n,bad}}
-const phrases=s=>s.split('|')[0].split(/[\s　,，、]+/).filter(Boolean);
+// 畫面上不顯示標點和引號
+const disp=s=>s.split('|')[0].replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+const phrases=s=>disp(s).split(' ').filter(Boolean);
 const nchar=s=>[...Judge.clean(s.split('|')[0])].length;
 const timed=s=>(s.lines||[]).filter(l=>l.t!=null&&l.s);
 const ready=s=>!!s.yt&&questions(s).length>0;
