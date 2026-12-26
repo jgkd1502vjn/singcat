@@ -1,10 +1,10 @@
-const PRIZE=[1000,3000,5000,10000,30000,50000,100000,200000,500000,1000000],SAFE=[5,8],nt=n=>'NT$ '+n.toLocaleString('en-US');
+const PRIZE=[1000,3000,5000,10000,30000,50000,100000,200000,500000,1000000],half=()=>Math.round(G.won/2),nt=n=>'NT$ '+n.toLocaleString('en-US');
 const tube=new Tube('yt');let G=null,used=new Set();
 const say=(t,ms=0)=>{const e=$('#say');clearTimeout(say.t);if(!t)return e.classList.remove('on');e.textContent=t;e.classList.add('on');if(ms)say.t=setTimeout(()=>e.classList.remove('on'),ms)};
 const mood=(m,side)=>{const h=$('#host');h.className=[m||'',side?'side':''].join(' ').trim()};
 const one=a=>a[rnd(a.length)];
 function home(){Ed.leave?.();$('#game').hidden=true;$('#modal').hidden=true;const v=$('#view');v.hidden=false;const n=DB.songs.filter(ready).length;
- v.innerHTML=`<div class="home"><div><h1>百萬<br>大歌喵</h1><p>音樂一停，換你接唱下一句。連過 10 關，把一百萬帶回家。</p><div class="acts"><button class="btn big" id="go">挑戰一百萬</button><button class="btn big milk" id="free">自由練唱</button><button class="btn big milk" id="rk">排行榜</button><button class="btn big ghost" id="ed">編輯歌單</button><button class="btn big ghost" id="fs">全螢幕</button></div><p class="note" id="stat">${n} 首歌可以出題</p><p class="note ver">${verText()}</p></div><div class="sit">${CMOS_SIT}</div></div>`;
+ v.innerHTML=`<div class="home"><div><h1>百萬<br>大歌喵</h1><p>音樂一停，換你接唱下一句。連過 10 關，把一百萬帶回家。答錯剩一半獎金，也可以見好就收。</p><div class="acts"><button class="btn big" id="go">挑戰一百萬</button><button class="btn big milk" id="free">自由練唱</button><button class="btn big milk" id="rk">排行榜</button><button class="btn big ghost" id="ed">編輯歌單</button><button class="btn big ghost" id="fs">全螢幕</button></div><p class="note" id="stat">${n} 首歌可以出題</p><p class="note ver">${verText()}</p></div><div class="sit">${CMOS_SIT}</div></div>`;
  $('#go').onclick=askName;$('#rk').onclick=()=>board();$('#free').onclick=freeSetup;$('#ed').onclick=()=>Ed.open();$('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})}
 const shut=on=>{$('#shutter').classList.toggle('up',!on);mood('sing',!on)};
 function dlg(h){const m=$('#modal');m.hidden=false;m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${h}</div>`;const b=$('.btn',m);b?.focus();return m}
@@ -21,8 +21,8 @@ let upping;function upload(){if(!Store.board||!DB.up?.length)return Promise.reso
 async function worldTop(by){const r=await(await fetch(Store.board,{signal:AbortSignal.timeout?.(20000)})).json();if(!r.ok)throw 0;return{players:r.players,top:(r[by]||[]).map(x=>({n:String(x.n),total:+x.total||0,best:+x.best||0,games:+x.games||0,top:+x.top||0}))}}
 let boardAt='all';
 const rankList=(top,by)=>top.length?`<ol class="rank">${top.map((x,i)=>`<li class="${x.n===DB.player?'me':''}"><i>${i+1}</i><b>${esc(x.n)}</b><small>玩 ${x.games} 次，最遠過 ${x.top} 關</small><em>${nt(x[by])}</em></li>`).join('')}</ol>`:'<p>還沒有人上榜，去挑戰第一個吧！</p>';
-async function board(by='total',back){const all=!!Store.board&&boardAt==='all',top=all?[]:people().sort((a,b)=>b[by]-a[by]||b.games-a.games).slice(0,10);
- dlg(`<div class="peekhead">${CMOS_HEAD}</div><h2>排行榜</h2>${Store.board?`<div class="tabs who"><button data-at="all" aria-pressed="${all}">全部玩家</button><button data-at="me" aria-pressed="${!all}">這台裝置</button></div>`:''}<div class="tabs by"><button data-by="total" aria-pressed="${by==='total'}">累積獎金</button><button data-by="best" aria-pressed="${by==='best'}">單次最高</button></div><div id="rkl">${all?'<p>讀取中……</p>':rankList(top,by)}</div><div class="row"><button class="btn" id="bx">關閉</button>${top.length?'<button class="btn ghost" id="bz">清空這台的排行榜</button>':''}</div>`);
+async function board(by='best',back){const all=!!Store.board&&boardAt==='all',top=all?[]:people().sort((a,b)=>b[by]-a[by]||b.games-a.games).slice(0,10);
+ dlg(`<div class="peekhead">${CMOS_HEAD}</div><h2>排行榜</h2>${Store.board?`<div class="tabs who"><button data-at="all" aria-pressed="${all}">全部玩家</button><button data-at="me" aria-pressed="${!all}">這台裝置</button></div>`:''}<div class="tabs by"><button data-by="best" aria-pressed="${by==='best'}">單次最高</button><button data-by="total" aria-pressed="${by==='total'}">累積獎金</button></div><div id="rkl">${all?'<p>讀取中……</p>':rankList(top,by)}</div><div class="row"><button class="btn" id="bx">關閉</button>${top.length?'<button class="btn ghost" id="bz">清空這台的排行榜</button>':''}</div>`);
  const box=$('#rkl');$$('.dlg .by button').forEach(b=>b.onclick=()=>board(b.dataset.by,back));$$('.dlg .who button').forEach(b=>b.onclick=()=>{boardAt=b.dataset.at;board(by,back)});$('#bx').onclick=()=>back?back():closeDlg();
  if($('#bz'))$('#bz').onclick=()=>{dlg('<h2>清空這台的排行榜？</h2><p>這台裝置上的累積和單次獎金都會歸零，不能復原。</p><div class="row"><button class="btn" id="z0">不要清</button><button class="btn red" id="z1">清空</button></div>');$('#z0').onclick=()=>board(by,back);$('#z1').onclick=()=>{DB.scores={};save();board(by,back)}};
  if(all){try{await upload();const w=await worldTop(by);if(box.isConnected)box.innerHTML=rankList(w.top,by)+(w.players>w.top.length?`<p>共 ${w.players} 人玩過</p>`:'')}catch(e){if(box.isConnected)box.innerHTML='<p>現在讀不到全部玩家的成績，等一下再試，或先看「這台裝置」。</p>'}}}
@@ -46,7 +46,7 @@ function chooseSong(c){G.phase='song';if(!c.three||c.three.some(s=>G.sung.has(s.
  $('#q2').onclick=()=>$('#quit').click();$('#bk').onclick=chooseCat;$$('.disc').forEach((b,i)=>b.onclick=()=>{Snd.tick();c.done=S[i].title;G.songs[G.k]=S[i];round()});$('.disc').focus()}
 addEventListener('keydown',e=>{if(!$('#pickup').hidden&&$('#modal').hidden&&/^\d$/.test(e.key))$(`#pickup [data-key="${e.key}"]`)?.click()});
 
-function drawLadder(){$('#ladder').innerHTML=PRIZE.map((p,i)=>`<div class="rung ${i<G.k?'done':i===G.k?'cur':''} ${SAFE.includes(i+1)?'safe':''}"><small>${i+1}</small>${p.toLocaleString('en-US')}</div>`).join('');$('#money').textContent=G.mode==='m'?'目前 '+nt(G.won):`答對 ${G.right} 題`}
+function drawLadder(){$('#ladder').innerHTML=PRIZE.map((p,i)=>`<div class="rung ${i<G.k?'done':i===G.k?'cur':''}"><small>${i+1}</small>${p.toLocaleString('en-US')}</div>`).join('');$('#money').textContent=G.mode==='m'?'目前 '+nt(G.won):`答對 ${G.right} 題`}
 const boxes=(q,marks)=>{if(marks)return marks.map(m=>`<span class="box ${m.r}">${esc(m.c)}</span>`).join('');return [...Judge.clean(q.ans.split('|')[0])].map((c,i)=>`<span class="box ${G.hint.has(i)?'hint':''}">${G.hint.has(i)?esc(c):''}</span>`).join('')};
 function showLines(t){timeline(t);const q=G.q;let j=-1;q.lines.forEach((l,i)=>{if(t>=l.t-.05)j=i});const key=j;const cur=q.lines[Math.max(0,j)],nx=q.lines[Math.max(0,j)+1];const txt=disp(cur.s),end=nx?nx.t:q.stop,span=Math.min(end-cur.t,Math.max(nchar(txt)*.62,3)),p=j<0?0:Math.max(0,Math.min(1,(t-cur.t)/span)),k=Math.round([...txt].length*p);
  const h=`<div class="ly"><span class="sung">${esc([...txt].slice(0,k).join(''))}</span>${esc([...txt].slice(k).join(''))}</div>`+(nx?`<div class="ly dim">${esc(disp(nx.s))}</div>`:`<div class="ly dim">下一句換你唱（${q.n} 個字）</div>`);if(showLines.h!==h){showLines.h=h;$('#lyric').innerHTML=h}}
@@ -84,8 +84,8 @@ function ask(){if(G.c3)return G.phase='ask',mood('',G.song.cap==='none'),pick3()
 // 提示列：在影片和歌詞中間
 function helps(only){const h=G.help;$('#helps').innerHTML=(only?'':`<button class="help" id="h1" ${h.slot?'':'disabled'}><b>拉霸提示</b><small>剩 ${h.slot} 次</small></button><button class="help" id="h2" ${h.pick?'':'disabled'}><b>三選一</b><small>剩 ${h.pick} 次</small></button>`)+`<button class="help" id="h3"><b>再聽一次</b><small>不限次數</small></button>`;if(!only){$('#h1').onclick=slot;$('#h2').onclick=()=>{G.help.pick--;pick3()}}$('#h3').onclick=replay}
 const noHelps=()=>{$('#helps').innerHTML=''};
-function giveUp(){if(G.mode!=='m')return submit('');stopRec();const s=G.safe||0;
- dlg(`<h2>真的不會嗎？</h2><p>放棄會公布答案，這局就結束，帶走${s?'保底 '+nt(s):'獎金 NT$ 0'}。${G.won>s?`<br>也可以不看答案，帶著 ${nt(G.won)} 離開。`:''}</p><div class="row"><button class="btn" id="g0">再想一下</button>${G.won>s?`<button class="btn milk" id="g1">帶 ${nt(G.won)} 離開</button>`:''}<button class="btn red" id="g2">放棄，看答案</button></div>`);
+function giveUp(){if(G.mode!=='m')return submit('');stopRec();const s=half();
+ dlg(`<h2>真的不會嗎？</h2><p>放棄會公布答案，這局就結束，帶走${s?'目前獎金的一半 '+nt(s):'獎金 NT$ 0'}。${G.won>s?`<br>也可以不看答案，帶著 ${nt(G.won)} 離開。`:''}</p><div class="row"><button class="btn" id="g0">再想一下</button>${G.won>s?`<button class="btn milk" id="g1">帶 ${nt(G.won)} 離開</button>`:''}<button class="btn red" id="g2">放棄，看答案</button></div>`);
  $('#g0').onclick=closeDlg;if($('#g1'))$('#g1').onclick=()=>{closeDlg();finish('take')};$('#g2').onclick=()=>{closeDlg();submit('')}}
 function askType(){$('#body').innerHTML=`<form id="af"><input id="ans" aria-label="輸入下一句歌詞" placeholder="輸入下一句，同音字也算對" autocomplete="off" spellcheck="false"><button class="btn">就是這句</button></form>`;const i=$('#ans');i.value=G.draft;i.focus();i.oninput=()=>G.draft=i.value;$('#af').onsubmit=e=>{e.preventDefault();if(!Judge.clean(i.value))return toast('先輸入歌詞');submit(i.value)}}
 // 選字：正確的字混進干擾字，照順序點進格子
@@ -125,11 +125,11 @@ function result(r,v,forced){asking(false);const ok=r.pass||forced,q=G.q;if(ok){S
  $('#lyric').innerHTML=`<div class="boxes">${boxes(q,r.marks)}</div><div class="legend">${v?`<span>你的答案：${esc(v)}</span><span>相符 ${Math.round(r.score*100)}%</span>`:''}${kinds.has('same')?'<b style="color:var(--same)">同音，算對</b>':''}${kinds.has('near')?'<b style="color:var(--near)">音不完全對，算錯半個字</b>':''}</div>`;
  const g=G;tube.play(G.song.yt,Math.max(0,q.stop-lead0()),q.end,t=>{if(G===g)timeline(t)});
  const p=$('#panel');
- if(ok){let cut=0;if(G.mode==='m'){cut=forced?0:Math.round(PRIZE[G.k]*r.cut/10)*10;G.fine=(G.fine||0)+cut;G.won=PRIZE[G.k]-G.fine;if(SAFE.includes(G.k+1))G.safe=G.won}G.right++;G.k++;drawLadder();const last=G.k>=G.songs.length;
+ if(ok){let cut=0;if(G.mode==='m'){cut=forced?0:Math.round(PRIZE[G.k]*r.cut/10)*10;G.fine=(G.fine||0)+cut;G.won=PRIZE[G.k]-G.fine}G.right++;G.k++;drawLadder();const last=G.k>=G.songs.length;
   if(last)p.innerHTML=`<div class="row"><button class="btn big" id="nx">看結果</button></div>`;
   else p.innerHTML=`<div class="row"><button class="btn big" id="nx">${G.mode==='m'?`挑戰 ${nt(PRIZE[G.k])}`:'下一題'}</button>${G.mode==='m'?`<button class="btn milk" id="tk">帶 ${nt(G.won)} 離開</button>`:''}</div>`;
   if(G.mode==='m'){const say2=()=>{$('#cut')?.remove();$('#lyric').insertAdjacentHTML('beforeend',`<div id="cut" class="${cut?'':'full'}">${cut?`過關！錯字扣 <b>${nt(cut)}</b>，目前 ${nt(G.won)}`:`全額入帳，目前 ${nt(G.won)}`}</div>`)};say2();
-   if(cut){p.querySelector('.row').insertAdjacentHTML('beforeend','<button class="btn sm ghost" id="nocut">沒唱錯，不要扣</button>');$('#nocut').onclick=()=>{G.fine-=cut;G.won+=cut;if(SAFE.includes(G.k))G.safe=G.won;cut=0;say2();drawLadder();$('#nocut').remove();if($('#tk'))$('#tk').textContent=`帶 ${nt(G.won)} 離開`}}}
+   if(cut){p.querySelector('.row').insertAdjacentHTML('beforeend','<button class="btn sm ghost" id="nocut">沒唱錯，不要扣</button>');$('#nocut').onclick=()=>{G.fine-=cut;G.won+=cut;cut=0;say2();drawLadder();$('#nocut').remove();if($('#tk'))$('#tk').textContent=`帶 ${nt(G.won)} 離開`}}}
   $('#nx').onclick=()=>{tube.cancel();last?finish('all'):next()};if($('#tk'))$('#tk').onclick=()=>finish('take')}
  else{p.innerHTML=`<div class="row">${v?'<button class="btn milk" id="ov">算我對</button>':''}<button class="btn" id="nx">${G.mode==='m'?'看結果':G.k+1>=G.songs.length?'看結果':'下一題'}</button></div>`;
   if($('#ov'))$('#ov').onclick=()=>result(r,v,true);$('#nx').onclick=()=>{tube.cancel();if(G.mode==='m')return finish('lose');G.k++;G.k>=G.songs.length?finish('all'):round()}}
@@ -137,11 +137,11 @@ function result(r,v,forced){asking(false);const ok=r.pass||forced,q=G.q;if(ok){S
  {const song=G.song;$$('.tune button').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;if(d){song.lines.forEach(l=>{if(l.t!=null)l.t=+Math.max(0,l.t+d).toFixed(2)});save()}$('.tune').innerHTML=`<span>${d?`〈${esc(song.title)}〉整首已${d>0?'延後':'提早'} 0.2 秒，下次就會套用`:'收到，這首不用調'}</span>`})}
  $('#rh').onclick=()=>tube.play(G.song.yt,q.lines[q.lines.length-1].t-.3,q.end,()=>{});
  $('#nx').focus()}
-function finish(how){stopRec();tube.cancel();const m=G.mode==='m';let sum=G.won;if(m&&how==='lose')sum=G.safe||0;
- const mode=G.mode,ttl=!m?`答對 ${G.right} 題，共 ${G.songs.length} 題`:how==='all'?(sum>=1e6?'一百萬到手！':'十關全過！'):how==='take'?'見好就收':sum?'保底獎金帶走':'下次再來';
+function finish(how){stopRec();tube.cancel();const m=G.mode==='m';let sum=G.won;if(m&&how==='lose')sum=half();
+ const mode=G.mode,ttl=!m?`答對 ${G.right} 題，共 ${G.songs.length} 題`:how==='all'?(sum>=1e6?'一百萬到手！':'十關全過！'):how==='take'?'見好就收':sum?'帶走一半獎金':'下次再來';
  const me=m?record(sum,G.k):null;if(m&&how==='all')Snd.win();const win=!m||sum>0;
  dlg(`${win?`<div class="happy">${CMOS_SIT}</div>`:CMOS_FLOP}<h2>${ttl}</h2>${m?`<div class="sum">${nt(sum)}</div><p>${how==='lose'?`停在第 ${G.k+1} 關〈${esc(G.song.title)}〉`:`唱過 ${G.k} 關`}</p><div class="me2"><span><small>${esc(me.n)} 累積</small>${nt(me.total)}</span><span><small>單次最高${me.nb?'，新紀錄！':''}</small>${nt(me.best)}</span></div>`:''}<div class="row"><button class="btn" id="ag">再玩一次</button>${m?'<button class="btn milk" id="nxp">換人上台</button><button class="btn milk" id="rk2">排行榜</button>':''}<button class="btn ghost" id="hm">回首頁</button></div>`);
- const o=G;G=null;if(m){$('#nxp').onclick=()=>{home();askName()};$('#rk2').onclick=()=>{home();board('total')}}$('#ag').onclick=()=>{closeDlg();mode==='m'?startMillion():(home(),freeSetup())};$('#hm').onclick=home}
+ const o=G;G=null;if(m){$('#nxp').onclick=()=>{home();askName()};$('#rk2').onclick=()=>{home();board('best')}}$('#ag').onclick=()=>{closeDlg();mode==='m'?startMillion():(home(),freeSetup())};$('#hm').onclick=home}
 $('#quit').onclick=()=>{if(!G)return home();const m=dlg(`<h2>要離開這一局嗎？</h2><p>離開後這局的進度不會保留。</p><div class="row"><button class="btn" id="st">繼續玩</button><button class="btn red" id="lv">離開</button></div>`);$('#st').onclick=closeDlg;$('#lv').onclick=()=>{stopRec();$('#pickup').hidden=true;G=null;tube.cancel();home()}};
 // 瀏覽器常留著舊檔：開頁和回到首頁時問一下網站有沒有新版，有就換成新版
 const VER=(document.querySelector('script[src*="game.js"]')?.src.match(/v=(\d+)/)||[])[1];
