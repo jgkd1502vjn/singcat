@@ -20,11 +20,11 @@ const Store={
    this.site=d.songs.map(s=>s.id)}
   DB=Object.assign({songs:[],set:{}},d);
   // 歌單包：data/pack.json 裡的新歌自動加入；刪過的不會再出現，rev 變大才更新
-  try{const r=await fetch('data/pack.json',{cache:'no-cache'});if(r.ok){const p=await r.json();DB.seen=DB.seen||{};let n=0;for(const s of p.songs){const v=s.rev||1,i=DB.songs.findIndex(x=>x.id===s.id||(x.title===s.title&&x.artist===s.artist));if((DB.seen[s.id]||0)>=v)continue;DB.seen[s.id]=v;n++;if(i<0)DB.songs.push(s);else if(v>1&&!(DB.songs[i].ed>(s.at||0)))DB.songs[i]=s}this.added=n;this.themes=p.themes||{};
+  try{const r=await fetch('data/pack.json',{cache:'no-cache'});if(r.ok){const p=await r.json();DB.seen=DB.seen||{};let n=0;for(const s of p.songs){const v=s.rev||1,i=DB.songs.findIndex(x=>x.id===s.id||(x.title===s.title&&x.artist===s.artist));if((DB.seen[s.id]||0)>=v)continue;DB.seen[s.id]=v;n++;if(i<0)DB.songs.push(s);else if(v>1&&!(DB.songs[i].ed>(s.at||0)))DB.songs[i]=s}this.added=n;this.themes=p.themes||{};this.fix=p.fix||{};
    for(const s of DB.songs){const y=p.years?.[s.id];if(y&&!s.year){s.year=Math.abs(y);if(y<0)s.about=true}}
    const old=DB.songs.filter(s=>s.tags?.includes('90 年代'));if(!DB.seen.t90&&p.years){DB.seen.t90=1;if(old.every(s=>['shuishou','xingxing'].includes(s.id)))old.forEach(s=>s.tags=s.tags.filter(t=>t!=='90 年代'))}}}catch(e){}
-  if((d.set?.v||0)<3&&[undefined,.8,.85].includes(d.set?.pass))DB.set.pass=.8;DB.set=Object.assign({pass:.8,vol:80},DB.set,{v:3});for(const k of ['off','gone'])if(DB.set[k])DB.set[k]=DB.set[k].filter(n=>!OLDCAT.includes(n));if(DB.set.over)OLDCAT.forEach(n=>delete DB.set.over[n]);DB.songs.forEach(s=>{if(!s.kind)s.kind=KIND[s.artist]||'';if(!s.tags)s.tags=FOLK.has(s.id)?['民歌時代']:s.artist==='鄭智化'?['90 年代']:[];if(!s.cap)s.cap=s.cover===false?'none':ONE.has(s.yt)?'one':'many';this.mark(s)})},
- themes:{},sig:new Map(),mark(s){this.sig.set(s,s.lines?.length?sigOf(s):'')},
+  if((d.set?.v||0)<3&&[undefined,.8,.85].includes(d.set?.pass))DB.set.pass=.8;DB.set=Object.assign({pass:.8,vol:80},DB.set,{v:3});for(const k of ['off','gone'])if(DB.set[k])DB.set[k]=DB.set[k].filter(n=>!OLDCAT.includes(n));if(DB.set.over)OLDCAT.forEach(n=>delete DB.set.over[n]);DB.songs.forEach(s=>{if(!s.kind)s.kind=KIND[s.artist]||'';if(!s.tags)s.tags=FOLK.has(s.id)?['民歌時代']:s.artist==='鄭智化'?['90 年代']:[];if(!s.cap)s.cap=s.cover===false?'none':ONE.has(s.yt)?'one':'many';tidy(s.id,s.lines||[]);this.mark(s)})},
+ themes:{},fix:{},sig:new Map(),mark(s){this.sig.set(s,s.lines?.length?sigOf(s):'')},
  // 記下每首歌最後手動修改的時間，更新歌單包時才不會蓋掉比較新的修改
  async save(){for(const s of DB.songs){const o=this.sig.get(s);if(o&&o!==sigOf(s))s.ed=Date.now();this.mark(s)}if(!this.local){try{const have=new Set(DB.songs.map(s=>s.id));localStorage.setItem('songs',JSON.stringify({...DB,gone:(this.site||[]).filter(i=>!have.has(i))}));return}catch(e){throw Error('存檔失敗')}}const r=await fetch('/api/songs',{method:'POST',headers:{'Content-Type':'application/json','X-Game':'1'},body:JSON.stringify(DB)});if(!r.ok)throw Error('存檔失敗')}
 };
@@ -53,11 +53,16 @@ const lrc={get:async id=>{const r=await fetch('https://lrclib.net/api/get/'+id);
 // 歌詞選到才抓；同一首只抓一次
 const loading=new Map();
 function loadLyric(s){if(s.lines?.length)return Promise.resolve(true);if(!s.lrclib)return Promise.resolve(false);if(loading.has(s))return loading.get(s);
- const p=(async()=>{for(let k=0;k<3;k++){if(k)await sleep(800*k);try{const L=buildLines(s,await lrc.get(s.lrclib));if(!s.lines?.length){s.lines=L;Store.mark(s)}return true}catch(e){}}return false})().finally(()=>loading.delete(s));loading.set(s,p);return p}
+ const p=(async()=>{for(let k=0;k<3;k++){if(k)await sleep(800*k);try{const L=buildLines(s,await lrc.get(s.lrclib));if(!s.lines?.length){s.lines=tidy(s.id,L);Store.mark(s)}return true}catch(e){}}return false})().finally(()=>loading.delete(s));loading.set(s,p);return p}
 // 其他歌在背後慢慢補，不擋畫面
+// 異體字統一，再套用歌單包裡的錯字修正；已經存在裝置上的歌詞也一起修
+const VAR={'爲':'為','裏':'裡','着':'著','涌':'湧','缘':'緣'};
+function tidy(id,L){const F=Store.fix[id]||[];for(const l of L){if(!l.s)continue;l.s=l.s.replace(/[爲裏着涌缘]/g,c=>VAR[c]);for(const[a,b]of F)l.s=l.s.split(a).join(b)}return L}
 async function fetchRest(){let n=0;for(const s of [...DB.songs]){if(s.lines?.length||!s.lrclib)continue;await sleep(700);if(await loadLyric(s)&&++n%8===0)save()}if(n)save()}
 // 畫面上不顯示標點和引號
-const disp=s=>s.split('|')[0].replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+// 括號裡的和聲不顯示、不考（整行都是和聲才留著）
+const lead1=s=>{const r=s.replace(/[(（][^)）]*[)）]/g,' ');return /\p{L}/u.test(r)?r:s};
+const disp=s=>lead1(s.split('|')[0]).replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
 const phrases=s=>disp(s).split(' ').filter(Boolean);
 const nchar=s=>[...Judge.clean(s.split('|')[0])].length;
 const timed=s=>(s.lines||[]).filter(l=>l.t!=null&&l.s);
