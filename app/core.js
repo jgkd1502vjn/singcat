@@ -37,9 +37,10 @@ function buildLines(song,rec){
   if(song.phraseTimes){const ph=L.flatMap(l=>l.s.split(/[\s　]+/)),G=song.phraseGroups;let k=0;const o=[];for(let i=0;i<G.length;i++){o.push({t:song.phraseTimes[i],s:ph.slice(k,k+G[i]).join(' ')});k+=G[i]}if(k===ph.length)L=o}}
  if(song.map){const Z=L.filter(x=>x.s);L=song.map.filter(([i])=>Z[i]).map(([i,t])=>({t,s:Z[i].s}))} // 指定第幾行在第幾秒
  L=L.filter(x=>x.t==null||x.t>(song.from||5)); // 去掉片頭的歌名行
- if(song.lineTimes){L=L.filter(x=>x.s).slice(0,song.lineTimes.length);L.forEach((x,i)=>x.t=song.lineTimes[i])}
+ if(song.lineTimes){L=L.filter(x=>x.s).slice(0,song.lineTimes.length);L.forEach((x,i)=>x.t=song.lineTimes[i]);if(song.lineTimes.length===L.length+1)L.push({t:song.lineTimes[L.length],s:''})} // 多一個時間＝最後一句結束
  if(song.offset)L.forEach(x=>{if(x.t!=null)x.t=+Math.max(0,x.t+song.offset).toFixed(2)});
  const all=L.map(x=>x.s).join('');if(S2T_IF(all)!==all)L.forEach(x=>x.s=S2T(x.s));
+ for(const [x,y] of song.fix||[])L.forEach(l=>l.s=l.s.split(x).join(y)); // 歌詞錯字修正
  return L.filter((x,i)=>!(x.s&&i<8&&META.test(x.s)));
 }
 const lrc={get:async id=>{const r=await fetch('https://lrclib.net/api/get/'+id);if(!r.ok)throw Error('歌詞庫沒有回應');return r.json()},
