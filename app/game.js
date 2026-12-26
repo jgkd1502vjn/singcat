@@ -31,7 +31,7 @@ const topBar=()=>`<div class="top"><button class="btn ghost" id="q2">離開</but
 // CMOS 從機台後面探頭
 const peek=t=>`<div class="peek"><div class="ph">${CMOS_HEAD}</div><div class="pp">${CMOS_PAWS}</div><p>${esc(t)}</p></div>`;
 // 開局排好 10 個分類，選過的蓋上貓掌印，剩下的留在原位
-function makeCats(){const P=DB.songs.filter(ready),c=shuffle(categories()).slice(0,9),spare=['隨便來三首','CMOS 推薦','閉著眼睛選','聽天由命','再來三首','手氣不錯','主持人出題','神祕歌單','驚喜包','碰碰運氣'];while(c.length<10)c.push({n:spare.shift(),s:P});return c}
+function makeCats(){const P=DB.songs.filter(ready),A=shuffle(categories()),c=shuffle([...A.filter(x=>x.mine),...A.filter(x=>!x.mine)].slice(0,9)),spare=['隨便來三首','CMOS 推薦','閉著眼睛選','聽天由命','再來三首','手氣不錯','主持人出題','神祕歌單','驚喜包','碰碰運氣'];while(c.length<10)c.push({n:spare.shift(),s:P});return c}
 function chooseCat(){tube.cancel();drawLadder();G.phase='cat';if(!G.cats||G.cats.every(x=>x.done))G.cats=makeCats();const c=G.cats,left=c.filter(x=>!x.done).length;
  const e=$('#pickup');e.hidden=false;e.innerHTML=topBar()+`<div class="book">${peek(left===10?'想唱哪一類？點一格！':left===1?'最後一格了喵！':one([`還剩 ${left} 格，選吧！`,'唱得不錯喔，再來！','這次換哪一類？']))}<h2>想唱哪一類？</h2><div class="cats">${c.map((x,i)=>`<button class="cat ${x.done?'done':''}" ${x.done?'disabled':''} data-key="${(i+1)%10}" style="--c:${['#c3272b','#2f6f9e','#3f7d3a','#8a4a9e','#b0480f'][(i>>1)%5]}"><span>${x.done?CMOS_PRINT:i+1}</span><b>${esc(x.n)}${x.done?`<small>唱過〈${esc(x.done)}〉</small>`:''}</b></button>`).join('')}</div></div>`;
  $('#q2').onclick=()=>$('#quit').click();$$('.cat').forEach((b,i)=>{if(!c[i].done)b.onclick=()=>{Snd.tick();chooseSong(c[i])}});$('.cat:not(.done)').focus()}
@@ -42,9 +42,14 @@ addEventListener('keydown',e=>{if(!$('#pickup').hidden&&$('#modal').hidden&&/^\d
 
 function drawLadder(){$('#ladder').innerHTML=PRIZE.map((p,i)=>`<div class="rung ${i<G.k?'done':i===G.k?'cur':''} ${SAFE.includes(i+1)?'safe':''}"><small>${i+1}</small>${p.toLocaleString('en-US')}</div>`).join('');$('#money').textContent=G.mode==='m'?'目前 '+nt(G.won):`答對 ${G.right} 題`}
 const boxes=(q,marks)=>{if(marks)return marks.map(m=>`<span class="box ${m.r}">${esc(m.c)}</span>`).join('');return [...Judge.clean(q.ans.split('|')[0])].map((c,i)=>`<span class="box ${G.hint.has(i)?'hint':''}">${G.hint.has(i)?esc(c):''}</span>`).join('')};
-function showLines(t){const q=G.q;let j=-1;q.lines.forEach((l,i)=>{if(t>=l.t-.05)j=i});const key=j;const cur=q.lines[Math.max(0,j)],nx=q.lines[Math.max(0,j)+1];const txt=disp(cur.s),end=nx?nx.t:q.stop,span=Math.min(end-cur.t,Math.max(nchar(txt)*.62,3)),p=j<0?0:Math.max(0,Math.min(1,(t-cur.t)/span)),k=Math.round([...txt].length*p);
+function showLines(t){timeline(t);const q=G.q;let j=-1;q.lines.forEach((l,i)=>{if(t>=l.t-.05)j=i});const key=j;const cur=q.lines[Math.max(0,j)],nx=q.lines[Math.max(0,j)+1];const txt=disp(cur.s),end=nx?nx.t:q.stop,span=Math.min(end-cur.t,Math.max(nchar(txt)*.62,3)),p=j<0?0:Math.max(0,Math.min(1,(t-cur.t)/span)),k=Math.round([...txt].length*p);
  const h=`<div class="ly"><span class="sung">${esc([...txt].slice(0,k).join(''))}</span>${esc([...txt].slice(k).join(''))}</div>`+(nx?`<div class="ly dim">${esc(disp(nx.s))}</div>`:`<div class="ly dim">下一句換你唱（${q.n} 個字）</div>`);if(showLines.h!==h){showLines.h=h;$('#lyric').innerHTML=h}}
-function showBlank(){const q=G.q;showLines.h='';$('#lyric').innerHTML=`${q.lines.slice(-2).map(l=>`<div class="ly dim">${esc(disp(l.s))}</div>`).join('')}<div class="boxes">${boxes(q)}</div>`}
+// 時間軸：目前秒數、播放範圍、題目位置
+const mmss=t=>{t=Math.max(0,Math.floor(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function timeline(t){const q=G?.q;if(!q)return;const last=G.song.lines[G.song.lines.length-1]?.t||0,d=Math.max(tube.id===G.song.yt&&tube.p?.getDuration?.()||0,last+5,q.end),pc=x=>Math.max(0,Math.min(100,x/d*100)).toFixed(2)+'%',part=q.stop/d<.34?'前段':q.stop/d<.67?'中段':'後段';
+ let e=$('#tl');if(!e.firstChild||e.dataset.k!==G.song.id+q.i){e.dataset.k=G.song.id+q.i;e.innerHTML=`<b id="tn"></b><div class="bar"><i id="tr"></i><i id="tp"></i><span id="tq">${CMOS_PRINT}</span></div><small id="tt"></small>`}
+ $('#tn').textContent=mmss(t);$('#tr').style.cssText=`left:${pc(q.start)};width:calc(${pc(Math.min(t,q.stop))} - ${pc(q.start)})`;$('#tp').style.left=pc(t);$('#tq').style.left=pc(q.stop);$('#tt').textContent=`題目在 ${mmss(q.stop)}（${part}），全長 ${mmss(d)}`}
+function showBlank(){timeline(G.q.stop);const q=G.q;showLines.h='';$('#lyric').innerHTML=`${q.lines.slice(-2).map(l=>`<div class="ly dim">${esc(disp(l.s))}</div>`).join('')}<div class="boxes">${boxes(q)}</div>`}
 async function round(){noHelps();$('#pickup').hidden=true;const g=G,lv=G.mode==='m'?G.k+1:G.lv;G.song=G.songs[G.k];G.sung?.add(G.song.id);G.q=pick(G.song,lv,used);used.add(G.song.id+':'+G.q.i);G.hint=new Set;G.phase='play';G.draft='';G.picks={};G.tiles=null;G.c3=null;drawLadder();
  const s=G.song;$('#now').textContent=G.mode==='m'?`${DB.player?DB.player+'　':''}第 ${G.k+1} 關　${nt(PRIZE[G.k])}`:`第 ${G.k+1} 題，共 ${G.songs.length} 題`;
  $('#card').innerHTML=`${esc(s.title)}<small>${esc(s.artist)}</small>`;const ca=coverAt(s,G.q);let shown=null;const cov=t=>{const on=t>=ca;if(on!==shown){shown=on;shut(on);if(on)say('等一下換你，字幕我先擋住！',2500)}};cov(0);say(one(['仔細聽，等一下換你！','這首會吧？','準備好，音樂要來了！']),4200);
@@ -105,7 +110,7 @@ function submit(v,sung){stopRec();noHelps();const r=Judge.judge(G.q.ans,v,G.song
 function result(r,v,forced){const ok=r.pass||forced,q=G.q;if(ok){Snd.win();mood('happy',1);say(forced?'好啦，算你對。':r.score===1?'一字不差！':one(['過關！','過了喵！','可以喔！']))}else{Snd.lose();mood('mad',1);say(v?'唱錯了喵！':'答案在這裡。')}
  $('#shutter').classList.add('up');const kinds=new Set(r.marks.map(m=>m.r));
  $('#lyric').innerHTML=`<div class="boxes">${boxes(q,r.marks)}</div><div class="legend">${v?`<span>你的答案：${esc(v)}</span><span>相符 ${Math.round(r.score*100)}%</span>`:''}${kinds.has('same')?'<b style="color:var(--same)">同音，算對</b>':''}${kinds.has('near')?'<b style="color:var(--near)">音不完全對，算錯半個字</b>':''}</div>`;
- const g=G;tube.play(G.song.yt,Math.max(0,q.stop-.12),q.end,()=>{});
+ const g=G;tube.play(G.song.yt,Math.max(0,q.stop-.12),q.end,t=>{if(G===g)timeline(t)});
  const p=$('#panel');
  if(ok){let cut=0;if(G.mode==='m'){cut=forced?0:Math.round(PRIZE[G.k]*r.cut/10)*10;G.fine=(G.fine||0)+cut;G.won=PRIZE[G.k]-G.fine;if(SAFE.includes(G.k+1))G.safe=G.won}G.right++;G.k++;drawLadder();const last=G.k>=G.songs.length;
   if(last)p.innerHTML=`<div class="row"><button class="btn big" id="nx">看結果</button></div>`;

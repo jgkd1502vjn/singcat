@@ -51,9 +51,11 @@ const timed=s=>(s.lines||[]).filter(l=>l.t!=null&&l.s);
 const ready=s=>!!s.yt&&questions(s).length>0;
 // ---- 分類 ----  滿 3 首才會出現；歌越多分類越多
 const RULES=[['歌名有動物',/[龍虎鳥狗貓魚馬牛羊蝶狼鴨鹿蛇兔豬燕鴿鷹蟬雁]/],['歌名有花草樹木',/[樹花草木葉果棉蓮菊梅櫻茶蘭]/],['歌名有天空',/[星月雨雪風雲天日陽虹霧]/],['歌名有山水',/[山水海河江湖沙島浪溪港]/],['歌名有人',/[人誰手你我他她妳爸媽郎娘女男兒]/],['歌名有時間',/[年月日夜春夏秋冬晚晨昨今明時分秒]/],['歌名有地方',/[城路道街站橋家鄉港店樓巷村國]/],['歌名有愛',/[愛情戀心]/],['歌名有顏色',/[紅黃藍綠白黑紫金銀彩]/]];
-function categories(){const P=DB.songs.filter(ready),m=new Map(),add=(n,s)=>{if(!m.has(n))m.set(n,new Set());m.get(n).add(s)};
+function categories(all){const P=DB.songs.filter(ready),m=new Map(),add=(n,s)=>{if(!m.has(n))m.set(n,new Set());m.get(n).add(s)};
  for(const s of P){(s.tags||[]).forEach(t=>add(t,s));if(s.artist)add(s.artist,s);if(s.kind)add({m:'男歌手',f:'女歌手',g:'樂團與合唱'}[s.kind],s);if(s.year>1900)add(Math.floor(s.year/10)*10+' 年代',s);if(s.lang!=='zh')add(LANG[s.lang]+'歌',s);for(const[n,r]of RULES)if(r.test(s.title))add(n,s);const L=[...s.title].length;add(L<=3?'歌名三個字以內':L===4?'四個字的歌名':'歌名特別長',s)}
- return [...m].map(([n,s])=>({n,s:[...s]})).filter(c=>c.s.length>=3)}
+ const off=new Set(DB.set.off||[]),mine=new Set(myCats());
+ return [...m].map(([n,s])=>({n,s:[...s],mine:mine.has(n)})).filter(c=>c.s.length>=3&&(all||!off.has(c.n)))}
+const myCats=()=>[...new Set([...(DB.set.cats||[]),...DB.songs.flatMap(s=>s.tags||[])])];
 // ---- 出題 ----  挖空一律從一行的開頭開始，暫停點才準
 const LEN=[[3,6],[3,7],[4,8],[5,9],[5,10],[6,11],[7,12],[7,14],[8,16],[9,18]];
 // 一行算幾句：短的詞組併到 5 個字以上才算一句
