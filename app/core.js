@@ -20,7 +20,9 @@ const Store={
    this.site=d.songs.map(s=>s.id)}
   DB=Object.assign({songs:[],set:{}},d);
   // 歌單包：data/pack.json 裡的新歌自動加入；刪過的不會再出現，rev 變大才更新
-  try{const r=await fetch('data/pack.json',{cache:'no-cache'});if(r.ok){const p=await r.json();DB.seen=DB.seen||{};let n=0;for(const s of p.songs){const v=s.rev||1,i=DB.songs.findIndex(x=>x.id===s.id||(x.title===s.title&&x.artist===s.artist));if((DB.seen[s.id]||0)>=v)continue;DB.seen[s.id]=v;n++;if(i<0)DB.songs.push(s);else if(v>1)DB.songs[i]=s}this.added=n}}catch(e){}
+  try{const r=await fetch('data/pack.json',{cache:'no-cache'});if(r.ok){const p=await r.json();DB.seen=DB.seen||{};let n=0;for(const s of p.songs){const v=s.rev||1,i=DB.songs.findIndex(x=>x.id===s.id||(x.title===s.title&&x.artist===s.artist));if((DB.seen[s.id]||0)>=v)continue;DB.seen[s.id]=v;n++;if(i<0)DB.songs.push(s);else if(v>1)DB.songs[i]=s}this.added=n;
+   for(const s of DB.songs){const y=p.years?.[s.id];if(y&&!s.year){s.year=Math.abs(y);if(y<0)s.about=true}}
+   const old=DB.songs.filter(s=>s.tags?.includes('90 年代'));if(!DB.seen.t90&&p.years){DB.seen.t90=1;if(old.every(s=>['shuishou','xingxing'].includes(s.id)))old.forEach(s=>s.tags=s.tags.filter(t=>t!=='90 年代'))}}}catch(e){}
   if((d.set?.v||0)<3&&[undefined,.8,.85].includes(d.set?.pass))DB.set.pass=.8;DB.set=Object.assign({pass:.8,vol:80},DB.set,{v:3});DB.songs.forEach(s=>{if(!s.kind)s.kind=KIND[s.artist]||'';if(!s.tags)s.tags=FOLK.has(s.id)?['民歌時代']:s.artist==='鄭智化'?['90 年代']:[];if(!s.cap)s.cap=s.cover===false?'none':ONE.has(s.yt)?'one':'many'})},
  async save(){if(!this.local){try{const have=new Set(DB.songs.map(s=>s.id));localStorage.setItem('songs',JSON.stringify({...DB,gone:(this.site||[]).filter(i=>!have.has(i))}));return}catch(e){throw Error('存檔失敗')}}const r=await fetch('/api/songs',{method:'POST',headers:{'Content-Type':'application/json','X-Game':'1'},body:JSON.stringify(DB)});if(!r.ok)throw Error('存檔失敗')}
 };
