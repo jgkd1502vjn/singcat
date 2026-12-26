@@ -16,7 +16,7 @@ const Store={
   if(!d){ // 放在網站上：歌單從網站讀，個人設定和歌詞存在各自的瀏覽器
    const r=await fetch('data/songs.json',{cache:'no-cache'});if(!r.ok)throw Error('讀不到歌單');d=await r.json();
    let m=null;try{m=JSON.parse(localStorage.getItem('songs'))}catch(e){}
-   if(m){const mine=new Map(m.songs.map(s=>[s.id,s])),gone=new Set(m.gone||[]);d.songs=d.songs.filter(s=>!gone.has(s.id)).map(s=>mine.get(s.id)?.yt?mine.get(s.id):s).concat(m.songs.filter(s=>!d.songs.some(x=>x.id===s.id)));d.set=m.set;d.seen=m.seen;d.scores=m.scores;d.player=m.player;d.up=m.up}
+   if(m){const mine=new Map(m.songs.map(s=>[s.id,s])),gone=new Set(m.gone||[]);d.songs=d.songs.filter(s=>!gone.has(s.id)).map(s=>mine.get(s.id)?.yt?mine.get(s.id):s).concat(m.songs.filter(s=>!d.songs.some(x=>x.id===s.id)));d.set=m.set;d.seen=m.seen;d.scores=m.scores;d.player=m.player;d.up=m.up;d.hist=m.hist}
    this.site=d.songs.map(s=>s.id)}
   DB=Object.assign({songs:[],set:{}},d);
   // 歌單包：data/pack.json 裡的新歌自動加入；刪過的不會再出現，rev 變大才更新
