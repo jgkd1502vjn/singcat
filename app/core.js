@@ -58,7 +58,7 @@ function loadLyric(s){if(s.lines?.length)return Promise.resolve(true);if(!s.lrcl
 // 其他歌在背後慢慢補，不擋畫面
 // 異體字統一，再套用歌單包裡的錯字修正；已經存在裝置上的歌詞也一起修
 const VAR={'爲':'為','裏':'裡','着':'著','涌':'湧','缘':'緣'};
-function tidy(id,L){const F=Store.fix[id]||[];for(const l of L){if(!l.s)continue;l.s=l.s.replace(/[爲裏着涌缘]/g,c=>VAR[c]);for(const[a,b]of F)l.s=l.s.split(a).join(b)}return L}
+function tidy(id,L){const F=Store.fix[id]||[];L.forEach((l,k)=>{if(!l.s)return;l.s=l.s.replace(/[爲裏着涌缘]/g,c=>VAR[c]);for(const[a,b,at]of F)if(at==null||at===k)l.s=l.s.split(a).join(b)});return L} // 第三格＝只改第幾行
 async function fetchRest(){let n=0;for(const s of [...DB.songs]){if(s.lines?.length||!s.lrclib)continue;await sleep(700);if(await loadLyric(s)&&++n%8===0)save()}if(n)save()}
 // 畫面上不顯示標點和引號
 // 括號裡的和聲不顯示、不考（整行都是和聲才留著）
