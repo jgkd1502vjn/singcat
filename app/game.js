@@ -4,7 +4,7 @@ const say=(t,ms=0)=>{const e=$('#say');clearTimeout(say.t);if(!t)return e.classL
 const mood=(m,side)=>{const h=$('#host');h.className=[m||'',side?'side':''].join(' ').trim()};
 const one=a=>a[rnd(a.length)];
 function home(){Ed.leave?.();$('#game').hidden=true;$('#modal').hidden=true;const v=$('#view');v.hidden=false;const n=DB.songs.filter(ready).length;
- v.innerHTML=`<div class="home"><div><h1>百萬<br>大歌喵</h1><p>音樂一停，換你接唱下一句。連過 10 關，把一百萬帶回家。</p><div class="acts"><button class="btn big" id="go">挑戰一百萬</button><button class="btn big milk" id="free">自由練唱</button><button class="btn big milk" id="rk">排行榜</button><button class="btn big ghost" id="ed">編輯歌單</button><button class="btn big ghost" id="fs">全螢幕</button></div><p class="note" id="stat">${n} 首歌可以出題</p></div><div class="sit">${CMOS_SIT}</div></div>`;
+ v.innerHTML=`<div class="home"><div><h1>百萬<br>大歌喵</h1><p>音樂一停，換你接唱下一句。連過 10 關，把一百萬帶回家。</p><div class="acts"><button class="btn big" id="go">挑戰一百萬</button><button class="btn big milk" id="free">自由練唱</button><button class="btn big milk" id="rk">排行榜</button><button class="btn big ghost" id="ed">編輯歌單</button><button class="btn big ghost" id="fs">全螢幕</button></div><p class="note" id="stat">${n} 首歌可以出題</p><p class="note ver">${verText()}</p></div><div class="sit">${CMOS_SIT}</div></div>`;
  $('#go').onclick=askName;$('#rk').onclick=()=>board();$('#free').onclick=freeSetup;$('#ed').onclick=()=>Ed.open();$('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})}
 const shut=on=>{$('#shutter').classList.toggle('up',!on);mood('sing',!on)};
 function dlg(h){const m=$('#modal');m.hidden=false;m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${h}</div>`;const b=$('.btn',m);b?.focus();return m}
@@ -137,6 +137,11 @@ function finish(how){stopRec();tube.cancel();const m=G.mode==='m';let sum=G.won;
  dlg(`${win?`<div class="happy">${CMOS_SIT}</div>`:CMOS_FLOP}<h2>${ttl}</h2>${m?`<div class="sum">${nt(sum)}</div><p>${how==='lose'?`停在第 ${G.k+1} 關〈${esc(G.song.title)}〉`:`唱過 ${G.k} 關`}</p><div class="me2"><span><small>${esc(me.n)} 累積</small>${nt(me.total)}</span><span><small>單次最高${me.nb?'，新紀錄！':''}</small>${nt(me.best)}</span></div>`:''}<div class="row"><button class="btn" id="ag">再玩一次</button>${m?'<button class="btn milk" id="nxp">換人上台</button><button class="btn milk" id="rk2">排行榜</button>':''}<button class="btn ghost" id="hm">回首頁</button></div>`);
  const o=G;G=null;if(m){$('#nxp').onclick=()=>{home();askName()};$('#rk2').onclick=()=>{home();board('total')}}$('#ag').onclick=()=>{closeDlg();mode==='m'?startMillion():(home(),freeSetup())};$('#hm').onclick=home}
 $('#quit').onclick=()=>{if(!G)return home();const m=dlg(`<h2>要離開這一局嗎？</h2><p>離開後這局的進度不會保留。</p><div class="row"><button class="btn" id="st">繼續玩</button><button class="btn red" id="lv">離開</button></div>`);$('#st').onclick=closeDlg;$('#lv').onclick=()=>{stopRec();$('#pickup').hidden=true;G=null;tube.cancel();home()}};
+// 瀏覽器常留著舊檔：開頁和回到首頁時問一下網站有沒有新版，有就換成新版
+const VER=(document.querySelector('script[src*="game.js"]')?.src.match(/v=(\d+)/)||[])[1];
+const verText=()=>{if(!VER)return '';const d=new Date(VER*1000),z=n=>String(n).padStart(2,'0');return `　版本 ${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`};
+async function fresh(){if(!VER)return;try{const h=await (await fetch('index.html?t='+Date.now(),{cache:'no-store'})).text(),n=(h.match(/game\.js\?v=(\d+)/)||[])[1];if(n&&+n>+VER&&!G&&$('#stat')&&$('#modal').hidden&&!location.search.includes('r='+n))location.replace(location.pathname+'?r='+n)}catch(e){}}
+addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 async function boot(){$('#view').innerHTML='<div class="home"><h1>開店中</h1></div>';try{await Store.load()}catch(e){$('#view').innerHTML='<div class="home"><div><h1>打不開歌單</h1><p>請用資料夾裡的「開始遊戲.bat」啟動，不要直接點開 index.html。</p></div></div>';return}
- home();fetchRest()}
+ home();fresh();fetchRest()}
 addEventListener('DOMContentLoaded',boot);
