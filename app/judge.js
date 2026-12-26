@@ -18,7 +18,7 @@ function cost(a,b,lang,sung){
  const m=vmap(lang);if(m[a]&&m[b])for(const g of m[a])if(m[b].has(g))return .01;
  if(!isCJK(a)||!isCJK(b))return 1;
  const A=sound(a,lang),B=sound(b,lang);
- if(A.some(x=>x&&B.includes(x))){if(lang==='yue')return .01;const p=PYT(a),q=PYT(b);return p.some(x=>q.includes(x))||p.concat(q).some(x=>/0$|[a-zü]$/.test(x))?.01:sung?.15:.5}
+ if(A.some(x=>x&&B.includes(x))){if(lang==='yue')return .01;const p=PYT(a),q=PYT(b);return p.some(x=>q.includes(x))||p.concat(q).some(x=>/0$|[a-zü]$/.test(x))?.01:sung?.01:.5}
  const C=A.map(x=>fuzz(x,lang)),D=B.map(x=>fuzz(x,lang));
  return C.some(x=>x&&D.includes(x))?(sung?.4:.7):1;
 }
@@ -40,7 +40,10 @@ function align(ans,inp,lang,sung){
 function judge(answer,input,lang,pass,sung){
  const conv=s=>{try{return lang==='yue'?s:S2T_IF(s)}catch(e){return s}};
  let best=null;for(const v of String(answer).split('|')){const r=align(v,conv(input),lang,sung);if(!best||r.score>best.score)best=r}
- best.pass=best.score>=pass-1e-6;return best;
+ const n=best.marks.filter(m=>m.c).length,loss=n*(1-best.score);
+ // 標準（0.8）：每 5 個字可以錯 1 個字，4、5 個字的也可以錯 1 個；其他檔位看百分比
+ const allow=pass===.8?Math.max(n>=4?1:.5,Math.floor(n/5)):n*(1-pass);
+ best.pass=loss<=allow+n*.011;best.cut=best.score>.97?0:1-best.score;return best;
 }
 const SIMP=/[们说还这来时对开关风飞东车门问间听见灯谁树叶龙传归乡红电场爱泪梦过会给让尽头长岁轻伤别带几点远边实样气学声为乐脸双难寻离飘云欢乱团]/;
 const SIMP_ONLY=/[们说还这来时对开关风飞东车门问间听见灯谁树龙传归乡红电场爱泪梦过会给让尽头长岁轻伤带几点远边实样气学声为乐脸双难寻离飘欢乱团]/;
