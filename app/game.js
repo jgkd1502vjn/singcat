@@ -50,10 +50,10 @@ function timeline(t){const q=G?.q;if(!q)return;const last=G.song.lines[G.song.li
  let e=$('#tl');if(!e.firstChild||e.dataset.k!==G.song.id+q.i){e.dataset.k=G.song.id+q.i;e.innerHTML=`<b id="tn"></b><div class="bar"><i id="tr"></i><i id="tp"></i><span id="tq">${CMOS_PRINT}</span></div><small id="tt"></small>`}
  $('#tn').textContent=mmss(t);$('#tr').style.cssText=`left:${pc(q.start)};width:calc(${pc(Math.min(t,q.stop))} - ${pc(q.start)})`;$('#tp').style.left=pc(t);$('#tq').style.left=pc(q.stop);$('#tt').textContent=`題目在 ${mmss(q.stop)}（${part}），全長 ${mmss(d)}`}
 function showBlank(){timeline(G.q.stop);const q=G.q;showLines.h='';$('#lyric').innerHTML=`${q.lines.slice(-2).map(l=>`<div class="ly dim">${esc(disp(l.s))}</div>`).join('')}<div class="boxes">${boxes(q)}</div>`}
-async function round(){noHelps();$('#pickup').hidden=true;const g=G,lv=G.mode==='m'?G.k+1:G.lv;G.song=G.songs[G.k];
+async function round(){noHelps();asking(false);G.m=null;$('#pickup').hidden=true;const g=G,lv=G.mode==='m'?G.k+1:G.lv;G.song=G.songs[G.k];
  if(!G.song.lines?.length){const s=G.song;G.phase='load';drawLadder();$('#card').innerHTML=`${esc(s.title)}<small>${esc(s.artist)}</small>`;shut(true);say('');$('#tl').innerHTML='';$('#lyric').innerHTML='<div class="ly dim">CMOS 正在翻歌本……</div>';$('#panel').innerHTML='';$('#now').textContent='';const ok=await loadLyric(s);if(G!==g||G.song!==s||G.phase!=='load')return;if(!ok||!questions(s).length)return broken(true);save()}
  const nx=G.songs[G.k+1];if(nx)loadLyric(nx);G.sung?.add(G.song.id);G.q=pick(G.song,lv,used);used.add(G.song.id+':'+G.q.i);G.hint=new Set;G.phase='play';G.draft='';G.picks={};G.tiles=null;G.c3=null;drawLadder();
- const s=G.song;$('#now').textContent=G.mode==='m'?`${DB.player?DB.player+'　':''}第 ${G.k+1} 關　${nt(PRIZE[G.k])}`:`第 ${G.k+1} 題，共 ${G.songs.length} 題`;
+ const s=G.song;$('#now').textContent=G.mode==='m'?`${DB.player&&!phone()?DB.player+'　':''}第 ${G.k+1} 關　${nt(PRIZE[G.k])}`:`第 ${G.k+1} 題，共 ${G.songs.length} 題`;
  $('#card').innerHTML=`${esc(s.title)}<small>${esc(s.artist)}</small>`;const ca=coverAt(s,G.q);let shown=null;const cov=t=>{const on=t>=ca;if(on!==shown){shown=on;shut(on);if(on)say('等一下換你，字幕我先擋住！',2500)}};cov(0);say(one(['仔細聽，等一下換你！','這首會吧？','準備好，音樂要來了！']),4200);
  $('#panel').innerHTML=`<div class="row"><span>音樂停下後，接著唱下一句</span></div>`;showLines.h='';showLines(0);
  const r=await tube.play(s.yt,G.q.start,G.q.stop-lead0(),t=>{if(G===g){showLines(t);cov(t)}});if(G!==g||r==='cancel')return;if(r==='err')return broken();shut(s.cap!=='none');Snd.stop();ask()}
@@ -63,11 +63,16 @@ function broken(noText){G.phase='err';const c=tube.err;mood('mad');say('');$('#l
 tube.onwait=()=>{if(G&&G.phase==='play'){shut(false);say('點一下電視畫面，就會開始播。')}};
 const canSing=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 const MODES={sing:'用唱的',pick:'選字',type:'打字'};
+// 手機一律先出「選字」；只有自己選過「用唱的」才會記住。電腦記住上次用的方式
+const phone=()=>matchMedia('(pointer:coarse) and (max-width:900px)').matches;
+const mode0=()=>{if(phone()){let m='';try{m=localStorage.getItem('phoneMode')}catch(e){}return m==='sing'&&canSing()?'sing':'pick'}const m=DB.set.mode||(canSing()?'sing':'pick');return m==='sing'&&!canSing()?'pick':m};
+const setMode=k=>{G.m=k;if(phone()){try{localStorage.setItem('phoneMode',k)}catch(e){}}else{DB.set.mode=k;save()}};
+const asking=on=>$('#stage').classList.toggle('ask',on);
 let rec=null;function stopRec(){if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}}
 function ask(){if(G.c3)return G.phase='ask',mood('',G.song.cap==='none'),pick3();stopRec();G.phase='ask';mood('',G.song.cap==='none');say(one(['換你唱！','下一句是？','喵？忘詞了嗎？']));showBlank();const h=G.help;
- let m=DB.set.mode||(canSing()?'sing':'pick');if(m==='sing'&&!canSing())m='pick';
+ const m=G.m||mode0();asking(true);
  $('#panel').innerHTML=`<div id="body" class="row" style="flex-direction:column;width:100%"></div><div class="row"><button class="btn sm giveup" id="give">不會，放棄</button><div class="tabs" role="group" aria-label="作答方式">${Object.entries(MODES).map(([k,v])=>`<button data-m="${k}" aria-pressed="${k===m}">${v}</button>`).join('')}</div>${G.mode==='m'&&G.won?`<button class="btn sm ghost" id="take">帶 ${nt(G.won)} 離開</button>`:''}</div>`;
- $$('.tabs button').forEach(b=>b.onclick=()=>{const k=b.dataset.m;if(k==='sing'&&!canSing())return toast('這個瀏覽器不能聽唱，請用 Chrome 或 Edge 打開');DB.set.mode=k;save();ask()});
+ $$('.tabs button').forEach(b=>b.onclick=()=>{const k=b.dataset.m;if(k==='sing'&&!canSing())return toast('這個瀏覽器不能聽唱，請用 Chrome 或 Edge 打開');setMode(k);ask()});
  ({sing:askSing,pick:askPick,type:askType})[m]();
  helps();if($('#take'))$('#take').onclick=()=>finish('take');$('#give').onclick=giveUp}
 // 提示列：在影片和歌詞中間
@@ -79,7 +84,7 @@ function giveUp(){if(G.mode!=='m')return submit('');stopRec();const s=G.safe||0;
 function askType(){$('#body').innerHTML=`<form id="af"><input id="ans" aria-label="輸入下一句歌詞" placeholder="輸入下一句，同音字也算對" autocomplete="off" spellcheck="false"><button class="btn">就是這句</button></form>`;const i=$('#ans');i.value=G.draft;i.focus();i.oninput=()=>G.draft=i.value;$('#af').onsubmit=e=>{e.preventDefault();if(!Judge.clean(i.value))return toast('先輸入歌詞');submit(i.value)}}
 // 選字：正確的字混進干擾字，照順序點進格子
 function mkTiles(){const q=G.q,A=[...Judge.clean(q.ans.split('|')[0])],chars=s=>[...Judge.clean(timed(s).map(l=>disp(l.s)).join(''))];
- const ok=c=>/\p{Script=Han}/u.test(c)&&A.every(a=>Judge.cost(a,c,G.song.lang)>=.9),extra=Math.min(12,Math.max(6,Math.round(A.length*.8)));
+ const ok=c=>/\p{Script=Han}/u.test(c)&&A.every(a=>Judge.cost(a,c,G.song.lang)>=.9),extra=phone()?Math.ceil((A.length+(A.length<8?6:4))/7)*7-A.length:Math.min(12,Math.max(6,Math.round(A.length*.8)));
  const pool=[...new Set([...shuffle(chars(G.song)),...shuffle(DB.songs.flatMap(chars))])],add=[];for(const c of pool){if(add.length>=extra)break;if(ok(c))add.push(c)}G.tiles=shuffle(A.concat(add))}
 function askPick(){if(!G.tiles)mkTiles();const A=[...Judge.clean(G.q.ans.split('|')[0])];
  for(const k in G.picks)if(G.hint.has(+k))delete G.picks[k];
@@ -106,10 +111,10 @@ function askSing(){const g=G;$('#body').innerHTML=`<div class="heard wait" id="h
  mic.onclick=()=>{if(rec){try{rec.stop()}catch(e){}}else start()};ok.onclick=()=>submit(text,true);start()}
 async function slot(){const g=G,q=G.q,N=[...Judge.clean(q.ans.split('|')[0])].length;stopRec();G.help.slot--;$$('#panel button,#helps button').forEach(b=>b.disabled=true);const n=Math.min(1+rnd(3),Math.max(1,N-G.hint.size-1));for(let i=0;i<12;i++){say(`提示 ${1+i%3} 個字`);Snd.tick();await sleep(60+i*14);if(G!==g)return}
  const left=shuffle([...Array(N).keys()].filter(i=>!G.hint.has(i))).slice(0,n);left.forEach(i=>G.hint.add(i));ask();say(`拉到 ${n} 個字！`)}
-function pick3(){stopRec();showBlank();const q=G.q,ans=q.ans.split('|')[0],c=G.c3=G.c3||shuffle([ans,...decoys(G.song,q)]);say('三句裡面只有一句是對的。');$('#panel').innerHTML=`<div class="row">${c.map((x,i)=>`<button class="btn milk choice" data-i="${i}">${esc(x)}</button>`).join('')}</div><div class="row"><button class="btn sm giveup" id="give">不會，放棄</button></div>`;helps(1);$('#give').onclick=giveUp;$$('.choice').forEach(b=>b.onclick=()=>submit(c[+b.dataset.i]))}
-async function replay(){const g=G,q=G.q;stopRec();noHelps();showBlank();const a=q.stop-q.start<=25?q.start:q.lines[Math.max(0,q.lines.length-3)].t-.3;$('#panel').innerHTML='<button class="btn milk" id="skip">不聽了，直接作答</button>';$('#skip').onclick=()=>{tube.cancel();shut(G.song.cap!=='none');ask()};say('');const ca=coverAt(G.song,q);const r=await tube.play(G.song.yt,a,q.stop-lead0(),t=>{if(G===g){showLines(t);shut(t>=ca)}});if(G!==g||r==='cancel')return;if(r==='err')return broken();shut(G.song.cap!=='none');Snd.stop();ask()}
+function pick3(){stopRec();asking(true);showBlank();const q=G.q,ans=q.ans.split('|')[0],c=G.c3=G.c3||shuffle([ans,...decoys(G.song,q)]);say('三句裡面只有一句是對的。');$('#panel').innerHTML=`<div class="row">${c.map((x,i)=>`<button class="btn milk choice" data-i="${i}">${esc(x)}</button>`).join('')}</div><div class="row"><button class="btn sm giveup" id="give">不會，放棄</button></div>`;helps(1);$('#give').onclick=giveUp;$$('.choice').forEach(b=>b.onclick=()=>submit(c[+b.dataset.i]))}
+async function replay(){asking(false);const g=G,q=G.q;stopRec();noHelps();showBlank();const a=q.stop-q.start<=25?q.start:q.lines[Math.max(0,q.lines.length-3)].t-.3;$('#panel').innerHTML='<button class="btn milk" id="skip">不聽了，直接作答</button>';$('#skip').onclick=()=>{tube.cancel();shut(G.song.cap!=='none');ask()};say('');const ca=coverAt(G.song,q);const r=await tube.play(G.song.yt,a,q.stop-lead0(),t=>{if(G===g){showLines(t);shut(t>=ca)}});if(G!==g||r==='cancel')return;if(r==='err')return broken();shut(G.song.cap!=='none');Snd.stop();ask()}
 function submit(v,sung){stopRec();noHelps();const r=Judge.judge(G.q.ans,v,G.song.lang,DB.set.pass,sung);G.phase='res';result(r,v)}
-function result(r,v,forced){const ok=r.pass||forced,q=G.q;if(ok){Snd.win();mood('happy',1);say(forced?'好啦，算你對。':r.score===1?'一字不差！':one(['過關！','過了喵！','可以喔！']))}else{Snd.lose();mood('mad',1);say(v?'唱錯了喵！':'答案在這裡。')}
+function result(r,v,forced){asking(false);const ok=r.pass||forced,q=G.q;if(ok){Snd.win();mood('happy',1);say(forced?'好啦，算你對。':r.score===1?'一字不差！':one(['過關！','過了喵！','可以喔！']))}else{Snd.lose();mood('mad',1);say(v?'唱錯了喵！':'答案在這裡。')}
  $('#shutter').classList.add('up');const kinds=new Set(r.marks.map(m=>m.r));
  $('#lyric').innerHTML=`<div class="boxes">${boxes(q,r.marks)}</div><div class="legend">${v?`<span>你的答案：${esc(v)}</span><span>相符 ${Math.round(r.score*100)}%</span>`:''}${kinds.has('same')?'<b style="color:var(--same)">同音，算對</b>':''}${kinds.has('near')?'<b style="color:var(--near)">音不完全對，算錯半個字</b>':''}</div>`;
  const g=G;tube.play(G.song.yt,Math.max(0,q.stop-lead0()),q.end,t=>{if(G===g)timeline(t)});
