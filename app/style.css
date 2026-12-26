@@ -99,3 +99,6 @@ button.box{padding:0;color:var(--milk);font-family:inherit}button.box.fill{borde
 @container (max-height:135px){#host{transform:translateX(82%)}}}
 @media(max-width:600px) and (max-height:620px){.ask #tl{display:none}#stage.ask>#set{flex-basis:76px}#stage{gap:6px}}
 .home .ver{margin-top:2px;font-size:.8rem;opacity:.65}.home .ver:empty{display:none}
+.dlg .tabs{justify-content:center;margin:10px 0}.dlg .who button{font-size:1.2rem;padding:.3em 1.2em}.pub{font-size:1rem;opacity:.9;margin:12px 0 0}
+#modal{grid-template-columns:minmax(0,640px);justify-content:center}.tabs button{white-space:nowrap}
+@media(max-width:600px){#modal{padding:12px}.dlg{padding:18px 16px}#nf{flex-wrap:wrap}#nm{flex:1 1 5em}.rank li{padding:.4em .5em;grid-template-columns:1.8em minmax(0,1fr) auto}.rank i{grid-row:span 2}.rank em{grid-row:1;font-size:1.15rem}.rank small{grid-column:2/4}}
