@@ -63,10 +63,10 @@ function broken(noText){G.phase='err';const c=tube.err;mood('mad');say('');$('#l
 tube.onwait=()=>{if(G&&G.phase==='play'){shut(false);say('點一下電視畫面，就會開始播。')}};
 const canSing=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition);
 const MODES={sing:'用唱的',pick:'選字',type:'打字'};
-// 手機每一題都先出「打字」，要用選字或用唱的再自己按；電腦記住上次用的方式
+// 每一題都先出「打字」，要用選字或用唱的再自己按
 const phone=()=>matchMedia('(pointer:coarse) and (max-width:900px)').matches;
-const mode0=()=>{if(phone())return 'type';const m=DB.set.mode||(canSing()?'sing':'pick');return m==='sing'&&!canSing()?'pick':m};
-const setMode=k=>{G.m=k;if(!phone()){DB.set.mode=k;save()}};
+const mode0=()=>'type';
+const setMode=k=>{G.m=k};
 const asking=on=>$('#stage').classList.toggle('ask',on);
 let rec=null;function stopRec(){if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}}
 function ask(){if(G.c3)return G.phase='ask',mood('',G.song.cap==='none'),pick3();stopRec();G.phase='ask';mood('',G.song.cap==='none');say(one(['換你唱！','下一句是？','喵？忘詞了嗎？']));showBlank();const h=G.help;
