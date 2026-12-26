@@ -23,5 +23,9 @@ const DROP=`<path class="drop" d="M426 176c14 20 16 40 0 42-18-2-14-24 0-42z" fi
 const ZZZ=`<g class="zzz" fill="#cfe5ff" font-weight="900" font-family="sans-serif"><text x="372" y="70" font-size="52">Z</text><text x="412" y="34" font-size="36">z</text></g>`;
 const wrap=(c,x)=>`<svg class="cmos ${c}" viewBox="-20 -10 500 580" role="img" aria-label="CMOS">${TAIL}${BODY}${BOW}${HEAD}${x}</svg>`;
 let n=0;const uid=h=>{const i='cf'+(++n);return h.replace('id="cf"',`id="${i}"`).replace('url(#cf)',`url(#${i})`)};
-Object.defineProperty(window,'CMOS_SIT',{get:()=>uid(wrap('',MIC+DROP))});Object.defineProperty(window,'CMOS_FLOP',{get:()=>uid(wrap('sleep',ZZZ))});
+Object.defineProperty(window,'CMOS_SIT',{get:()=>uid(wrap('',MIC+DROP))});Object.defineProperty(window,'CMOS_HEAD',{get:()=>uid(`<svg class="cmos" viewBox="-20 -6 456 384" aria-hidden="true">${HEAD}</svg>`)});
+const PAW=x=>`<path d="M${x} 6h54q14 0 14 16v26q0 20-41 20t-41-20V22q0-16 14-16z" fill="#fff" ${ST} stroke-width="6"/><path d="M${x+14} 50v15M${x+40} 50v15" ${ST} stroke-width="5"/>`;
+window.CMOS_PAWS=`<svg viewBox="0 0 416 74" aria-hidden="true">${PAW(40)}${PAW(322)}</svg>`;
+window.CMOS_PRINT=`<svg viewBox="0 0 60 60" aria-hidden="true" fill="currentColor"><ellipse cx="30" cy="41" rx="15" ry="12"/><ellipse cx="11" cy="27" rx="6" ry="8"/><ellipse cx="23" cy="15" rx="6" ry="9"/><ellipse cx="38" cy="15" rx="6" ry="9"/><ellipse cx="49" cy="27" rx="6" ry="8"/></svg>`;
+Object.defineProperty(window,'CMOS_FLOP',{get:()=>uid(wrap('sleep',ZZZ))});
 })();

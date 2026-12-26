@@ -17,14 +17,16 @@ function freeSetup(){const pool=DB.songs.filter(ready);if(!pool.length)return to
 function begin(o){closeDlg();G=Object.assign({k:0,won:0,right:0,id:Symbol()},o);$('#view').hidden=true;$('#game').hidden=false;$('#ladder').hidden=o.mode!=='m';$('#stage').classList.toggle('solo',o.mode!=='m');$('#host').innerHTML=CMOS_SIT;next()}
 function next(){G.mode==='m'?chooseCat():round()}
 const topBar=()=>`<div class="top"><button class="btn ghost" id="q2">離開</button><b>第 ${G.k+1} 關　${nt(PRIZE[G.k])}</b><i>目前 ${nt(G.won)}</i></div>`;
-// 每關先選分類，再從三首裡挑一首；數字鍵也能選
-function chooseCat(){tube.cancel();drawLadder();G.phase='cat';const fresh=s=>!G.sung.has(s.id),P=DB.songs.filter(ready);
- let c=shuffle(categories()).sort((a,b)=>Math.min(3,b.s.filter(fresh).length)-Math.min(3,a.s.filter(fresh).length)).filter(x=>x.n!==G.lastCat||categories().length<4).slice(0,9);c=shuffle(c);c.push({n:'隨便來三首',s:P});
- const e=$('#pickup');e.hidden=false;e.innerHTML=topBar()+`<div class="book"><h2>想唱哪一類？</h2><div class="cats">${c.map((x,i)=>`<button class="cat" data-key="${(i+1)%10}" style="--c:${['#c3272b','#2f6f9e','#3f7d3a','#8a4a9e','#b0480f'][(i>>1)%5]}"><span>${i+1}</span><b>${esc(x.n)}</b></button>`).join('')}</div></div>`;
- $('#q2').onclick=()=>$('#quit').click();$$('.cat').forEach((b,i)=>b.onclick=()=>{Snd.tick();G.lastCat=c[i].n;chooseSong(c[i])});$('.cat').focus()}
-function chooseSong(c){G.phase='song';const fresh=shuffle(c.s.filter(s=>!G.sung.has(s.id))),old=shuffle(c.s.filter(s=>G.sung.has(s.id))),S=fresh.concat(old).slice(0,3),col=['#e8842c','#4fb7ae','#c9578c'];
- const e=$('#pickup');e.innerHTML=topBar()+`<div class="discs"><h2>${esc(c.n)}，挑一首</h2><div class="d3">${S.map((s,i)=>`<button class="disc" data-key="${i+1}" style="--c:${col[i]}"><div class="lp"></div><strong>${esc(s.title)}</strong><small>${esc(s.artist)}${s.year?'，'+s.year:''}${G.sung.has(s.id)?'（換一句考）':''}</small></button>`).join('')}</div><div class="row" style="margin-top:14px"><button class="btn sm milk" id="bk">換個分類</button></div></div>`;
- $('#q2').onclick=()=>$('#quit').click();$('#bk').onclick=chooseCat;$$('.disc').forEach((b,i)=>b.onclick=()=>{Snd.tick();G.songs[G.k]=S[i];round()});$('.disc').focus()}
+// CMOS 從機台後面探頭
+const peek=t=>`<div class="peek"><div class="ph">${CMOS_HEAD}</div><div class="pp">${CMOS_PAWS}</div><p>${esc(t)}</p></div>`;
+// 開局排好 10 個分類，選過的蓋上貓掌印，剩下的留在原位
+function makeCats(){const P=DB.songs.filter(ready),c=shuffle(categories()).slice(0,9),spare=['隨便來三首','CMOS 推薦','閉著眼睛選','聽天由命','再來三首','手氣不錯','主持人出題','神祕歌單','驚喜包','碰碰運氣'];while(c.length<10)c.push({n:spare.shift(),s:P});return c}
+function chooseCat(){tube.cancel();drawLadder();G.phase='cat';if(!G.cats||G.cats.every(x=>x.done))G.cats=makeCats();const c=G.cats,left=c.filter(x=>!x.done).length;
+ const e=$('#pickup');e.hidden=false;e.innerHTML=topBar()+`<div class="book">${peek(left===10?'想唱哪一類？點一格！':left===1?'最後一格了喵！':one([`還剩 ${left} 格，選吧！`,'唱得不錯喔，再來！','這次換哪一類？']))}<h2>想唱哪一類？</h2><div class="cats">${c.map((x,i)=>`<button class="cat ${x.done?'done':''}" ${x.done?'disabled':''} data-key="${(i+1)%10}" style="--c:${['#c3272b','#2f6f9e','#3f7d3a','#8a4a9e','#b0480f'][(i>>1)%5]}"><span>${x.done?CMOS_PRINT:i+1}</span><b>${esc(x.n)}${x.done?`<small>唱過〈${esc(x.done)}〉</small>`:''}</b></button>`).join('')}</div></div>`;
+ $('#q2').onclick=()=>$('#quit').click();$$('.cat').forEach((b,i)=>{if(!c[i].done)b.onclick=()=>{Snd.tick();chooseSong(c[i])}});$('.cat:not(.done)').focus()}
+function chooseSong(c){G.phase='song';if(!c.three||c.three.some(s=>G.sung.has(s.id))){const f=shuffle(c.s.filter(s=>!G.sung.has(s.id))),old=shuffle(c.s.filter(s=>G.sung.has(s.id)));c.three=f.concat(old).slice(0,3)}const S=c.three,col=['#e8842c','#4fb7ae','#c9578c'],md=['','happy','sleep'];
+ const e=$('#pickup');e.innerHTML=topBar()+`<div class="discs"><h2>${esc(c.n)}，挑一首</h2><div class="d3">${peek(one(['我想聽這張！','挑你最熟的喔。','這三張我都會唱喵。']))}${S.map((s,i)=>`<button class="disc" data-key="${i+1}" style="--c:${col[i]}"><div class="lp"><div class="lb ${md[i]}">${CMOS_HEAD}</div></div><strong>${esc(s.title)}</strong><small>${esc(s.artist)}${s.year?'，'+s.year:''}${G.sung.has(s.id)?'（換一句考）':''}</small></button>`).join('')}</div><div class="row" style="margin-top:18px"><button class="btn sm milk" id="bk">換個分類</button></div></div>`;
+ $('#q2').onclick=()=>$('#quit').click();$('#bk').onclick=chooseCat;$$('.disc').forEach((b,i)=>b.onclick=()=>{Snd.tick();c.done=S[i].title;G.songs[G.k]=S[i];round()});$('.disc').focus()}
 addEventListener('keydown',e=>{if(!$('#pickup').hidden&&$('#modal').hidden&&/^\d$/.test(e.key))$(`#pickup [data-key="${e.key}"]`)?.click()});
 
 function drawLadder(){$('#ladder').innerHTML=PRIZE.map((p,i)=>`<div class="rung ${i<G.k?'done':i===G.k?'cur':''} ${SAFE.includes(i+1)?'safe':''}"><small>${i+1}</small>${p.toLocaleString('en-US')}</div>`).join('');$('#money').textContent=G.mode==='m'?'目前 '+nt(G.won):`答對 ${G.right} 題`}
